@@ -1,0 +1,7 @@
+{
+    "name": "homelab-dashboard",
+    "type": "module",
+    "scripts": {
+        "start": "node --env-file=.env --watch server.js"
+    }
+}
