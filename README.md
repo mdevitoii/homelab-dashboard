@@ -10,3 +10,6 @@
 - Trend arrows next to CPU/RAM
 - Flag if a VM goes down
 - Graceful failure if the API doesn't return
+
+## Features I just thought of
+- Have the server write to /data/resources.json as a "last known good data" if last write was over a minute ago. This can be referenced if the Proxmox node ever experiences an interruption

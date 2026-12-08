@@ -32,6 +32,10 @@ const MIME_TYPES = {
     ".ico": "image/x-icon",
 };
 
+// Backup config
+const BACKUP_FILE = new URL("./data/resources.json", import.meta.url);
+const FORCE_BACKUP = process.env.DATA_MODE === "backup";
+
 // Fail if config is missing
 if (!PVE_HOST || !PVE_TOKEN) {
     console.error("Missing PVE_HOST or PVE_TOKEN in .env file.");
@@ -109,6 +113,23 @@ async function serveStatic(req, res) {
     }
 }
 
+// Function to decide if data comes from Proxmox or backup
+async function getResources() {
+
+    if (!FORCE_BACKUP) {
+        try {
+            const data = await proxmox("/cluster/resources");
+            return { source: "live", data};
+        } catch (err) {
+            console.error("Proxmox failed, using backup:", err.message);
+        }
+    }
+
+    const text = await readFile(BACKUP_FILE, "utf8");
+    return { source: "backup", data: JSON.parse(text) };
+
+}
+
 // Create the server
 const server = createServer(async (req, res) => {
     console.log(req.method, req.url);
@@ -117,12 +138,12 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/api/resources") {
         try {
             // Get data from Proxmox and send to user
-            const data = await proxmox("/cluster/resources");
-            sendJSON(res, 200, data);
+            const result = await getResources();
+            sendJSON(res, 200, { ...result, timestamp: Date.now() });
         } catch (err) {
             // Terminal gets real error, user only gets a simple message.
-            console.error("Proxmox request failed:", err.message);
-            sendJSON(res, 502, { error: "Could not reach Proxmox" });
+            console.error("No data available:", err.message);
+            sendJSON(res, 502, { error: "No data available" });
         }
         return;
     }
