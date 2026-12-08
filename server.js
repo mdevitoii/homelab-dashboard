@@ -11,11 +11,26 @@
 import { createServer } from "node:http";
 import { request } from "node:https";
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join, extname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Read config from env and load the CA file (for HTTPS API call)
 const PORT = process.env.PORT || 3000;
 const { PVE_HOST, PVE_TOKEN } = process.env;
 const ca = readFileSync("./cert/pve-root-ca.pem");
+
+// Initialize Mime types and public directory
+const PUBLIC_DIR = fileURLToPath(new URL("./public/", import.meta.url));
+const MIME_TYPES = {
+    ".html": "text/html",
+    ".css": "text/css",
+    ".js": "text/json",
+    ".json": "application/json",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+};
 
 // Fail if config is missing
 if (!PVE_HOST || !PVE_TOKEN) {
@@ -68,6 +83,32 @@ function sendJSON(res, status, data) {
     res.end(JSON.stringify(data));
 }
 
+// Function to serve a static web page
+async function serveStatic(req, res) {
+    try {
+        const urlPath = new URL(req.url, "http://localhost").pathname;
+        const relative = urlPath === "/" ? "index.html" : decodeURIComponent(urlPath);
+        const filePath = join(PUBLIC_DIR, relative);
+
+        // Prevent directory traversal by checking that the filepath
+        // starts with the PUBLIC_DIR path
+        if (!filePath.startsWith(PUBLIC_DIR)) {
+            res.writeHead(403, { "Content-Type": "text/plain" });
+            res.end("Forbidden");
+            return;
+        }
+
+        const content = await readFile(filePath);
+        const type = MIME_TYPES[extname(filePath)] || "application/octet-stream";
+        res.writeHead(200, { "Content-Type": type });
+        res.end(content);
+
+    } catch {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        res.end("Not found");
+    }
+}
+
 // Create the server
 const server = createServer(async (req, res) => {
     console.log(req.method, req.url);
@@ -86,9 +127,8 @@ const server = createServer(async (req, res) => {
         return;
     }
 
-    // Any route that does not get matched is not found
-    res.writeHead(404, { "Content-Type": "text/plain" });
-    res.end("Not found");
+    // Anything not an API route gets sent to serveStatic
+    await serveStatic(req, res);
 });
 
 // Start listening
