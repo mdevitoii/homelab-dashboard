@@ -132,7 +132,7 @@ async function getResources() {
 
 // Create the server
 const server = createServer(async (req, res) => {
-    console.log(req.method, req.url);
+    console.log(req.method, req.url, req.socket.remoteAddress);
     
     // Route for /api/resources
     if (req.method === "GET" && req.url === "/api/resources") {
