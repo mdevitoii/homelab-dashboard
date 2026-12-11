@@ -25,7 +25,7 @@ const PUBLIC_DIR = fileURLToPath(new URL("./public/", import.meta.url));
 const MIME_TYPES = {
     ".html": "text/html",
     ".css": "text/css",
-    ".js": "text/json",
+    ".js": "text/javascript",
     ".json": "application/json",
     ".png": "image/png",
     ".svg": "image/svg+xml",
