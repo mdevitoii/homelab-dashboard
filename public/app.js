@@ -3,12 +3,110 @@
 // CIS 281 Final Project
 
 import { getResources } from "./api.js";
+import { convertBytes, convertPercent, convertTime } from "./format.js";
 
-console.log("Front end loaded");
+console.log("Frontend loaded");
+let state = {};
 
-async function init() {
-    const data = await getResources();
-    console.log(data);
+// refresh() - fetch data, update state, call render()
+async function refresh() {
+    const res = await getResources();
+    console.log(res);
+
+    // TODO: Implement error handling for backups
+
+    const data = res.data.filter((r) => r.template != 1 && r.type != "network"); // Show only VMs and LXCs
+
+    const guests = data.filter((r) => r.type === "lxc" || r.type === "qemu");
+    const disks = data.filter((r) => r.type === "storage");
+    const source = res.source; // Implement backup later
+    const time = res.timestamp; // Convert this later
+    
+    // Update state
+    state = { guests: guests, disks: disks, source: source, timestamp: time, filters: { search: "", status: "all", type: "all" } };
+    
+    // Call render()
+    await render();
+
 }
 
-init();
+async function render() {
+
+    let container = document.querySelector("#main");
+    let template = document.querySelector("#guest-card-template");
+    state.guests.sort();
+
+    // Build a card for each VM/LXC
+    // Will use uptime, name, id, type, maxdisk, maxmem, cpu, node, tags
+    for (let guest of state.guests) {
+        let card = template.content.firstElementChild.cloneNode(true);
+        card.classList.add(guest.status);
+
+        card.querySelector(".guest-name").textContent = guest.name;
+        card.querySelector(".status-badge").textContent = guest.status == "running" ? "running" : "stopped";
+        card.querySelector(".guest-meta").textContent = `${guest.type === "qemu" ? "VM" : "LXC"} | ID ${guest.id} | ${guest.node}`;
+
+        card.querySelector(".cpu .value").textContent = `${convertPercent(guest.cpu)}%`;
+        card.querySelector(".cpu .bar-fill").style.width = `${convertPercent(guest.cpu)}%`;
+       
+        card.querySelector(".memory .value").textContent = `${convertBytes(guest.mem)} / ${convertBytes(guest.maxmem)} GB`;
+        card.querySelector(".memory .bar-fill").style.width = `${convertPercent(guest.mem / guest.maxmem)}%`;
+
+        if (guest.type !== "qemu") {
+            card.querySelector(".disk .value").textContent = `${convertBytes(guest.disk)} / ${convertBytes(guest.maxdisk)} GB`;
+            card.querySelector(".disk .bar-fill").style.width = `${convertPercent(guest.disk / guest.maxdisk)}%`;
+        } else {
+            card.querySelector(".disk .value").textContent = `${Math.floor(convertBytes(guest.maxdisk))} GB`;
+            card.querySelector(".disk .bar").hidden = true;
+            card.querySelector(".disk .bar-fill").hidden = true;
+        }
+        
+        card.querySelector(".uptime .value").textContent = `${convertTime(guest.uptime)}`;
+        card.querySelector(".tags .value").textContent = `${guest.tags}`;
+
+        container.appendChild(card);
+        // console.log(`Element appended for ${guest.name}`);
+
+    }
+
+    template = document.querySelector("#storage-card-template");
+    container = document.querySelector("#storage");
+    let storage = [];
+    state.disks.sort();
+
+    // Build a card for each storage
+    for (let disk of state.disks) {
+        let card = template.content.firstElementChild.cloneNode(true);
+        card.classList.add(disk.status === "available" ? "running" : "stopped");
+
+        if (disk.storage === "local") disk.storage = "local/" + disk.node;
+
+        if (disk.storage === "local-lvm") disk.storage = "local-lvm/" + disk.node;
+
+        // filter out duplicates from disks array
+        if (storage.includes(disk.storage)) {
+            // means there is a duplicate!
+            continue; // skip to next disk
+        } else {
+            // add disk to array
+            storage.push(disk.storage);
+            card.querySelector(".storage-name").textContent = disk.storage;
+            card.querySelector(".status-badge").textContent = disk.status == "available" ? "available" : "unavailable";
+            card.querySelector(".storage-meta").textContent = `${disk.plugintype}`;
+
+            card.querySelector(".disk .value").textContent = `${convertBytes(disk.disk)} / ${convertBytes(disk.maxdisk)} GB`;
+            card.querySelector(".disk .bar-fill").style.width = `${convertPercent(disk.disk / disk.maxdisk)}%`;
+            
+            card.querySelector(".content .value").textContent = `${disk.content}`;
+
+            container.appendChild(card);
+            // console.log(`Element appended for ${disk.storage}`);
+
+        }
+
+
+    }
+
+}
+
+refresh();
