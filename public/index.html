@@ -15,7 +15,67 @@
 <body>
 
     <h1>Homelab Dashboard</h1>
+    <section class="guest-grid" id="main">
 
+        <template id="guest-card-template">
+            <article class="guest-card">
+                <header class="card header">
+                    <h3 class="guest-name"></h3>
+                    <span class="status-badge"></span>
+                </header>
+                <p class="guest-meta"></p>
+
+                <div class="metric cpu">
+                    <div class="metric-label"><span>CPU </span><span class="value"></span></div>
+                    <div class="bar"><div class="bar-fill"></div></div>
+                </div>
+
+                <div class="metric memory">
+                    <div class="metric-label"><span>Memory </span><span class="value"></span></div>
+                    <div class="bar"><div class="bar-fill"></div></div>
+                </div>
+
+                <div class="metric disk">
+                    <div class="metric-label"><span>Disk </span><span class="value"></span></div>
+                    <div class="bar"><div class="bar-fill"></div></div>
+                </div>
+
+                <dl class="guest-details">
+                    <div class="uptime"><dt>Uptime </dt><dd class="value"></dd></div>
+                    <div class="tags"><dt>Tags </dt><dd class="value"></dd></div>
+                </dl>
+
+            </article>
+        </template>
+
+    </section>
+
+    <h2>Storage Overview</h2>
+    <section class="storage-grid" id="storage">
+
+        <template id="storage-card-template">
+            <article class="storage-card">
+                <header class="card header">
+                    <h3 class="storage-name"></h3>
+                    <span class="status-badge"></span>
+                </header>
+                <p class="storage-meta"></p>
+
+                <div class="metric disk">
+                    <div class="metric-label"><span>Disk </span><span class="value"></span></div>
+                    <div class="bar"><div class="bar-fill"></div></div>
+                </div>
+
+                <dl class="guest-details">
+                    <div class="content"><dt>Content </dt><dd class="value"></dd></div>
+                </dl>
+
+            </article>
+        </template>
+        
+    </section>
+
+    </div>
     <script type="module" src="app.js"></script>
 
 </body>
