@@ -8,13 +8,21 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Homelab Dashboard</title>
+    <title>Devitolab Dashboard</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <h1>Homelab Dashboard</h1>
+    <div class="page-header">
+        <h1>Devitolab Dashboard</h1>
+
+        <!-- Fills up until the next refresh, spinner shows while refreshing -->
+        <div class="refresh-status" id="refresh-status" aria-hidden="true">
+            <div class="refresh-bar"><div class="refresh-fill"></div></div>
+            <div class="refresh-spinner"></div>
+        </div>
+    </div>
 
     <div class="filters">
         <input id="search-bar" type="search" placeholder="Search by name...">

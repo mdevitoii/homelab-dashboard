@@ -14,6 +14,10 @@ let previous = {};
 let filters = { search: "", status: "all", type: "all" };
 let staleTimestamp = null;
 
+// Refresh bar next to the page title, fills over REFRESH_MS
+const refreshStatus = document.querySelector("#refresh-status");
+refreshStatus.style.setProperty("--refresh-time", `${REFRESH_MS}ms`);
+
 // Listeners for filters
 const searchInput = document.querySelector("#search-bar");
 searchInput.addEventListener("input", (event) => {
@@ -33,6 +37,12 @@ typeFilter.addEventListener("input", (event) => {
 
 // refresh() - fetch data, update state, call render()
 async function refresh() {
+
+    // Show the spinner. Reading offsetWidth makes the browser apply the class
+    // now, so the bar still restarts if the refresh finishes instantly
+    refreshStatus.classList.add("refreshing");
+    refreshStatus.offsetWidth;
+
     try {
 
         staleTimestamp = null;
@@ -84,6 +94,9 @@ async function refresh() {
     } finally {
         // Call render()
         await render();
+
+        // Hide the spinner and restart the bar along with the timer
+        refreshStatus.classList.remove("refreshing");
         setTimeout(refresh, REFRESH_MS)
     }
 

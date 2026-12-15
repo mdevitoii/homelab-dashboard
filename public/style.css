@@ -47,8 +47,16 @@ body {
   color: var(--text);
 }
 
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline; /* bar sits level with the bottom of the title text */
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
 h1 {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 1.75rem;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -57,6 +65,67 @@ h1 {
 h2 {
   margin: 2.5rem 0 1rem;
   font-size: 1.2rem;
+}
+
+/* ---------- Refresh bar ---------- */
+
+.refresh-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto; /* push to the right side of the header */
+}
+
+.refresh-bar {
+  width: 8rem;
+  height: 6px;
+  background: var(--bar-bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+/* app.js sets --refresh-time to match its refresh timer */
+.refresh-fill {
+  height: 100%;
+  background: var(--bar-fill);
+  transform-origin: left;
+  animation: refresh-fill var(--refresh-time, 10s) linear forwards;
+}
+
+/* Stay full while refreshing. Removing .refreshing restarts the animation. */
+.refreshing .refresh-fill {
+  animation: none;
+}
+
+@keyframes refresh-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Appears instantly but fades out slowly, so fast refreshes are still visible */
+.refresh-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--bar-bg);
+  border-top-color: var(--bar-fill);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.8s ease-in;
+}
+
+.refreshing .refresh-spinner {
+  opacity: 1;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .refresh-spinner {
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 /* ---------- Filters ---------- */
@@ -174,6 +243,12 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
 .guest-card.stopped .guest-name,
 .guest-card.stopped .value {
   color: var(--muted);
+}
+
+/* Guest just went down: red sidebar and border until the next refresh,
+   then it falls back to the normal stopped look. */
+.guest-card:has(.uptime-arrow.stopping) {
+  border-color: var(--critical);
 }
 
 .storage-card.stopped {
