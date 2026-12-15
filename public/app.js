@@ -6,8 +6,11 @@ import { getResources } from "./api.js";
 import { convertBytes, convertPercent, convertTime } from "./format.js";
 
 console.log("Frontend loaded");
+
+// Global variables
 const REFRESH_MS = 10000; // 10 seconds
 let state = {};
+let previous = {};
 let filters = { search: "", status: "all", type: "all" };
 let staleTimestamp = null;
 
@@ -62,9 +65,16 @@ async function refresh() {
         guests.sort();   
         storage.sort((a,b) => a.storage.localeCompare(b.storage));
 
+        // Store previous state
+        previous = state;
+
         // Update state
         state = { guests: guests, disks: storage, source: source, timestamp: time, filters: filters};
-        
+
+        // if first run, make sure previous and state are the same
+        if (Object.keys(previous).length === 0) {
+            previous = state;
+        } 
 
     } catch (err) {
         console.error("Refresh failed:", err);
@@ -81,10 +91,14 @@ async function refresh() {
 
 function buildGuestCard(guest, card) {
 
+    console.log(`${guest.id} is ${checkStatus(guest)}`);
+    let status = checkStatus(guest);
+
     card.classList.add(guest.status);
 
     card.querySelector(".guest-name").textContent = guest.name;
     card.querySelector(".status-badge").textContent = guest.status == "running" ? "running" : "stopped";
+    card.querySelector(".uptime-arrow").className = "uptime-arrow " + status;
     card.querySelector(".guest-meta").textContent = `${guest.type === "qemu" ? "VM" : "LXC"} | ID ${guest.vmid} | ${guest.node}`;
 
     card.querySelector(".cpu .value").textContent = `${convertPercent(guest.cpu)}%`;
@@ -123,6 +137,23 @@ function buildStorageCard(disk, card) {
     card.querySelector(".content .value").textContent = `${disk.content}`;
 
     return card;
+
+}
+
+function checkStatus(guest) {
+
+    let previousStatus = previous.guests.find(g => g.id === guest.id).status;
+
+    if (guest.status === previousStatus) {
+        if (guest.status === "stopped") return "shutdown"
+        return "running";
+    }
+    if (guest.status !== previousStatus && guest.status === "running") {
+        return "starting";
+    }
+    if (guest.status !== previousStatus && guest.status === "stopped") {
+        return "stopping";
+    }
 
 }
 
