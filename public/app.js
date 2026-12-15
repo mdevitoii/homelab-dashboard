@@ -113,9 +113,11 @@ function buildGuestCard(guest, card) {
 
     card.querySelector(".cpu .value").textContent = `${convertPercent(guest.cpu)}%`;
     card.querySelector(".cpu .bar-fill").style.width = `${convertPercent(guest.cpu)}%`;
-    
+    card.querySelector(".cpu .arrow").classList.add(`${compareCPU(guest)}`);
+
     card.querySelector(".memory .value").textContent = formatUsage(guest.mem, guest.maxmem);
     card.querySelector(".memory .bar-fill").style.width = `${convertPercent(guest.mem / guest.maxmem)}%`;
+    card.querySelector(".memory .arrow").classList.add(`${compareRAM(guest)}`);
 
     if (guest.type !== "qemu") {
         card.querySelector(".disk .value").textContent = formatUsage(guest.disk, guest.maxdisk);
@@ -161,6 +163,33 @@ function checkStatus(guest) {
 
     if (isRunning) return wasRunning ? "running" : "starting";
     return wasRunning ? "stopping" : "shutdown";
+
+}
+
+// compareCPU(guest) - Checks a guest's CPU usage against previous state
+function compareCPU(guest) {
+
+    let previousCPU = previous.guests.find(g => g.id === guest.id)?.cpu ?? guest.cpu;
+    let diff = Math.abs(previousCPU - guest.cpu);
+
+    // Allow for 2% window of up/down
+    if (previousCPU > guest.cpu && diff > 0.02) return "down"; // Usage down
+    if (previousCPU < guest.cpu && diff > 0.02) return "up"; // Usage up
+    return "neutral"; // Usage same
+
+}
+
+// compareRAM(guest) - Checks a guest's RAM usage against previous state
+function compareRAM(guest) {
+
+    let previousRAM = previous.guests.find(g => g.id === guest.id)?.mem ?? guest.mem;
+    previousRAM = previousRAM / guest.maxmem;
+    let currentRAM = guest.mem / guest.maxmem;
+    let diff = Math.abs(previousRAM - currentRAM);
+
+    if (previousRAM > currentRAM && diff > 0.005) return "down"; // Usage down
+    if (previousRAM < currentRAM && diff > 0.005) return "up"; // Usage up
+    return "neutral"; // Usage same
 
 }
 
