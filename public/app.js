@@ -6,8 +6,10 @@ import { getResources } from "./api.js";
 import { convertBytes, convertPercent, convertTime } from "./format.js";
 
 console.log("Frontend loaded");
-const REFRESH_MS = 5000; // 5 seconds
+const REFRESH_MS = 10000; // 10 seconds
 let state = {};
+let filters = { search: "", status: "all", type: "all" };
+let staleTimestamp = null;
 
 // Listeners for filters
 const searchInput = document.querySelector("#search-bar");
@@ -30,6 +32,7 @@ typeFilter.addEventListener("input", (event) => {
 async function refresh() {
     try {
 
+        staleTimestamp = null;
         const res = await getResources();
         console.log(res);
 
@@ -60,16 +63,18 @@ async function refresh() {
         storage.sort((a,b) => a.storage.localeCompare(b.storage));
 
         // Update state
-        state = { guests: guests, disks: storage, source: source, timestamp: time, filters: { search: "", status: "all", type: "all" } };
+        state = { guests: guests, disks: storage, source: source, timestamp: time, filters: filters};
         
 
     } catch (err) {
         console.error("Refresh failed:", err);
         state.source = "backup";
+        let date = new Date(state.timestamp);
+        staleTimestamp = date.toLocaleTimeString();
     } finally {
         // Call render()
         await render();
-        //setTimeout(refresh, REFRESH_MS)
+        setTimeout(refresh, REFRESH_MS)
     }
 
 }
@@ -127,7 +132,17 @@ async function render() {
     let template = document.querySelector("#guest-card-template");
     let filter = state.filters;
 
-    console.log(state.filters);
+    // Remove all previous errors
+    document.querySelectorAll(".error-message")?.forEach(el => el.remove());
+
+    // Check if state is backup
+    if (state.source === "backup") {
+        let text = document.createElement("h2");
+        text.classList = "error-message";
+        text.textContent = `Warning: Stale Data! Last Updated: ${staleTimestamp}`;
+        document.querySelector(".filters").appendChild(text);
+        return;
+    }
 
     // Apply filters
     const filtered = state.guests.filter((guest) => {
@@ -136,6 +151,15 @@ async function render() {
         if (filter.type != "all" && (filter.type !== guest.type)) return false;
         return true;
     });
+
+    // Check if filtered is 0. If so, render a message and return
+    if (filtered.length === 0) {
+        let text = document.createElement("h2");
+        text.classList = "error-message";
+        text.textContent = "No matches found";
+        document.querySelector("#main").replaceChildren(text);
+        return;
+    }
 
     // Build a card for each VM/LXC
     // Will use uptime, name, id, type, maxdisk, maxmem, cpu, node, tags
