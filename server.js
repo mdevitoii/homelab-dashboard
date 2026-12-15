@@ -10,8 +10,8 @@
 
 import { createServer } from "node:http";
 import { request } from "node:https";
-import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFileSync, mkdirSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,8 +33,10 @@ const MIME_TYPES = {
 };
 
 // Backup config
-const BACKUP_FILE = new URL("./data/resources.json", import.meta.url);
+const BACKUP_FILE = new URL("./data/resources.json", import.meta.url); 
+mkdirSync(new URL("./data/", import.meta.url), { recursive: true }); // Make dir if not present
 const FORCE_BACKUP = process.env.DATA_MODE === "backup";
+let lastBackup = 0;
 
 // Fail if config is missing
 if (!PVE_HOST || !PVE_TOKEN) {
@@ -113,20 +115,40 @@ async function serveStatic(req, res) {
     }
 }
 
+// Function for saving backup
+async function saveBackup(content) {
+  try {
+    await writeFile(BACKUP_FILE, content, 'utf8');
+    console.log('Backup saved successfully.');
+  } catch (err) {
+    console.error('Error writing to backup file:', err);
+  }
+}
+
 // Function to decide if data comes from Proxmox or backup
 async function getResources() {
 
     if (!FORCE_BACKUP) {
         try {
             const data = await proxmox("/cluster/resources");
-            return { source: "live", data};
+    
+            // Write data to backup file if successful, and only
+            // every other minute
+            const timestamp = Date.now();
+            if (timestamp - lastBackup >= 2 * 60 * 1000) {
+                lastBackup = timestamp;
+                saveBackup(JSON.stringify({ timestamp, data }));
+            }
+
+            // Return the data
+            return { source: "live", timestamp, data};
         } catch (err) {
             console.error("Proxmox failed, using backup:", err.message);
         }
     }
 
     const text = await readFile(BACKUP_FILE, "utf8");
-    return { source: "backup", data: JSON.parse(text) };
+    return { source: "backup", ...JSON.parse(text) };
 
 }
 
@@ -139,7 +161,7 @@ const server = createServer(async (req, res) => {
         try {
             // Get data from Proxmox and send to user
             const result = await getResources();
-            sendJSON(res, 200, { ...result, timestamp: Date.now() });
+            sendJSON(res, 200, result);
         } catch (err) {
             // Terminal gets real error, user only gets a simple message.
             console.error("No data available:", err.message);

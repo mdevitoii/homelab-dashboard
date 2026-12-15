@@ -9,10 +9,9 @@ console.log("Frontend loaded");
 
 // Global variables
 const REFRESH_MS = 10000; // 10 seconds
-let state = {};
 let previous = {};
 let filters = { search: "", status: "all", type: "all" };
-let staleTimestamp = null;
+let state = { filters };
 
 // Refresh bar next to the page title, fills over REFRESH_MS
 const refreshStatus = document.querySelector("#refresh-status");
@@ -45,11 +44,9 @@ async function refresh() {
 
     try {
 
-        staleTimestamp = null;
         const res = await getResources();
         console.log(res);
 
-        // TODO: Implement error handling for backups
         // Parsing the data
         const data = res.data.filter((r) => r.template != 1 && r.type != "network"); // Show only VMs, LXCs, and Disks
         const guests = data.filter((r) => r.type === "lxc" || r.type === "qemu");
@@ -82,15 +79,15 @@ async function refresh() {
         state = { guests: guests, disks: storage, source: source, timestamp: time, filters: filters};
 
         // If first run, make sure previous and state are the same
-        if (Object.keys(previous).length === 0) {
+        if (!previous.guests) {
             previous = state;
         } 
 
     } catch (err) {
+
         console.error("Refresh failed:", err);
         state.source = "backup";
-        let date = new Date(state.timestamp);
-        staleTimestamp = date.toLocaleTimeString();
+
     } finally {
         // Call render()
         await render();
@@ -176,14 +173,18 @@ async function render() {
     // Remove all previous errors
     document.querySelectorAll(".error-message")?.forEach(el => el.remove());
 
-    // Check if state is backup
+    // Check if state is in backup. If so, continue but show an error
     if (state.source === "backup") {
         let text = document.createElement("h2");
         text.classList = "error-message";
-        text.textContent = `Warning: Stale Data! Last Updated: ${staleTimestamp}`;
+        text.textContent = state.timestamp
+            ? `Warning: Stale Data! Last Updated: ${new Date(state.timestamp).toLocaleString()}`
+            : "No data available.";
         document.querySelector(".filters").appendChild(text);
-        return;
     }
+    
+    // Check if nothing to draw
+    if (!state.guests) return;
 
     // Apply filters
     const filtered = state.guests.filter((guest) => {
