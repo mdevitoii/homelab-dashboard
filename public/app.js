@@ -142,18 +142,15 @@ function buildStorageCard(disk, card) {
 
 function checkStatus(guest) {
 
-    let previousStatus = previous.guests.find(g => g.id === guest.id).status;
+    // New guests have no previous status, so use their current one
+    let previousStatus = previous.guests.find(g => g.id === guest.id)?.status ?? guest.status;
 
-    if (guest.status === previousStatus) {
-        if (guest.status === "stopped") return "shutdown"
-        return "running";
-    }
-    if (guest.status !== previousStatus && guest.status === "running") {
-        return "starting";
-    }
-    if (guest.status !== previousStatus && guest.status === "stopped") {
-        return "stopping";
-    }
+    // Anything that isn't running counts as down
+    let isRunning = guest.status === "running";
+    let wasRunning = previousStatus === "running";
+
+    if (isRunning) return wasRunning ? "running" : "starting";
+    return wasRunning ? "stopping" : "shutdown";
 
 }
 
