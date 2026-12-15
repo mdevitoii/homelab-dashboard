@@ -3,7 +3,7 @@
 // CIS 281 Final Project
 
 import { getResources } from "./api.js";
-import { convertBytes, convertPercent, convertTime } from "./format.js";
+import { convertBytes, convertPercent, convertTime, formatUsage } from "./format.js";
 
 console.log("Frontend loaded");
 
@@ -117,11 +117,11 @@ function buildGuestCard(guest, card) {
     card.querySelector(".cpu .value").textContent = `${convertPercent(guest.cpu)}%`;
     card.querySelector(".cpu .bar-fill").style.width = `${convertPercent(guest.cpu)}%`;
     
-    card.querySelector(".memory .value").textContent = `${convertBytes(guest.mem)} / ${convertBytes(guest.maxmem)} GB`;
+    card.querySelector(".memory .value").textContent = formatUsage(guest.mem, guest.maxmem);
     card.querySelector(".memory .bar-fill").style.width = `${convertPercent(guest.mem / guest.maxmem)}%`;
 
     if (guest.type !== "qemu") {
-        card.querySelector(".disk .value").textContent = `${convertBytes(guest.disk)} / ${convertBytes(guest.maxdisk)} GB`;
+        card.querySelector(".disk .value").textContent = formatUsage(guest.disk, guest.maxdisk);
         card.querySelector(".disk .bar-fill").style.width = `${convertPercent(guest.disk / guest.maxdisk)}%`;
     } else {
         card.querySelector(".disk .value").textContent = `${Math.floor(convertBytes(guest.maxdisk))} GB`;
@@ -144,7 +144,7 @@ function buildStorageCard(disk, card) {
     card.querySelector(".status-badge").textContent = disk.status == "available" ? "available" : "unavailable";
     card.querySelector(".storage-meta").textContent = `${disk.plugintype}`;
 
-    card.querySelector(".disk .value").textContent = `${convertBytes(disk.disk)} / ${convertBytes(disk.maxdisk)} GB`;
+    card.querySelector(".disk .value").textContent = formatUsage(disk.disk, disk.maxdisk);
     card.querySelector(".disk .bar-fill").style.width = `${convertPercent(disk.disk / disk.maxdisk)}%`;
     
     card.querySelector(".content .value").textContent = `${disk.content}`;
