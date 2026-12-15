@@ -9,6 +9,10 @@ export function convertBytes(bytes) {
     return Math.round(bytes / 10000000) / 100;
 }
 
+export function formatUsage(used, max) {
+    return `${convertBytes(Math.min(used, max))} / ${convertBytes(max)} GB`;
+}
+
 export function convertTime(seconds) {
     let minutes = Math.floor(seconds / 60);
     let hours = Math.floor(minutes / 60);

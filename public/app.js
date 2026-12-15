@@ -3,7 +3,7 @@
 // CIS 281 Final Project
 
 import { getResources } from "./api.js";
-import { convertBytes, convertPercent, convertTime } from "./format.js";
+import { convertBytes, convertPercent, convertTime, formatUsage } from "./format.js";
 
 console.log("Frontend loaded");
 
@@ -13,6 +13,10 @@ let state = {};
 let previous = {};
 let filters = { search: "", status: "all", type: "all" };
 let staleTimestamp = null;
+
+// Refresh bar next to the page title, fills over REFRESH_MS
+const refreshStatus = document.querySelector("#refresh-status");
+refreshStatus.style.setProperty("--refresh-time", `${REFRESH_MS}ms`);
 
 // Listeners for filters
 const searchInput = document.querySelector("#search-bar");
@@ -33,6 +37,12 @@ typeFilter.addEventListener("input", (event) => {
 
 // refresh() - fetch data, update state, call render()
 async function refresh() {
+
+    // Show the spinner. Reading offsetWidth makes the browser apply the class
+    // now, so the bar still restarts if the refresh finishes instantly
+    refreshStatus.classList.add("refreshing");
+    refreshStatus.offsetWidth;
+
     try {
 
         staleTimestamp = null;
@@ -84,6 +94,9 @@ async function refresh() {
     } finally {
         // Call render()
         await render();
+
+        // Hide the spinner and restart the bar along with the timer
+        refreshStatus.classList.remove("refreshing");
         setTimeout(refresh, REFRESH_MS)
     }
 
@@ -104,11 +117,11 @@ function buildGuestCard(guest, card) {
     card.querySelector(".cpu .value").textContent = `${convertPercent(guest.cpu)}%`;
     card.querySelector(".cpu .bar-fill").style.width = `${convertPercent(guest.cpu)}%`;
     
-    card.querySelector(".memory .value").textContent = `${convertBytes(guest.mem)} / ${convertBytes(guest.maxmem)} GB`;
+    card.querySelector(".memory .value").textContent = formatUsage(guest.mem, guest.maxmem);
     card.querySelector(".memory .bar-fill").style.width = `${convertPercent(guest.mem / guest.maxmem)}%`;
 
     if (guest.type !== "qemu") {
-        card.querySelector(".disk .value").textContent = `${convertBytes(guest.disk)} / ${convertBytes(guest.maxdisk)} GB`;
+        card.querySelector(".disk .value").textContent = formatUsage(guest.disk, guest.maxdisk);
         card.querySelector(".disk .bar-fill").style.width = `${convertPercent(guest.disk / guest.maxdisk)}%`;
     } else {
         card.querySelector(".disk .value").textContent = `${Math.floor(convertBytes(guest.maxdisk))} GB`;
@@ -131,7 +144,7 @@ function buildStorageCard(disk, card) {
     card.querySelector(".status-badge").textContent = disk.status == "available" ? "available" : "unavailable";
     card.querySelector(".storage-meta").textContent = `${disk.plugintype}`;
 
-    card.querySelector(".disk .value").textContent = `${convertBytes(disk.disk)} / ${convertBytes(disk.maxdisk)} GB`;
+    card.querySelector(".disk .value").textContent = formatUsage(disk.disk, disk.maxdisk);
     card.querySelector(".disk .bar-fill").style.width = `${convertPercent(disk.disk / disk.maxdisk)}%`;
     
     card.querySelector(".content .value").textContent = `${disk.content}`;
@@ -142,18 +155,15 @@ function buildStorageCard(disk, card) {
 
 function checkStatus(guest) {
 
-    let previousStatus = previous.guests.find(g => g.id === guest.id).status;
+    // New guests have no previous status, so use their current one
+    let previousStatus = previous.guests.find(g => g.id === guest.id)?.status ?? guest.status;
 
-    if (guest.status === previousStatus) {
-        if (guest.status === "stopped") return "shutdown"
-        return "running";
-    }
-    if (guest.status !== previousStatus && guest.status === "running") {
-        return "starting";
-    }
-    if (guest.status !== previousStatus && guest.status === "stopped") {
-        return "stopping";
-    }
+    // Anything that isn't running counts as down
+    let isRunning = guest.status === "running";
+    let wasRunning = previousStatus === "running";
+
+    if (isRunning) return wasRunning ? "running" : "starting";
+    return wasRunning ? "stopping" : "shutdown";
 
 }
 

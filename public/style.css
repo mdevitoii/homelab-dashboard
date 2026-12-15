@@ -2,96 +2,468 @@
 /* style.css */
 /* CIS 281 Final Project */
 
-body {
-    font-family: sans-serif;
-}
+/* ---------- Theme: Interstellar ---------- */
 
+/* Space is dark, so this theme ignores the system's light mode.
+   Amber belongs to the black hole only. Everything else stays cool and quiet. */
 :root {
-  --bg: #f4f5f7;
-  --card: #ffffff;
-  --text: #1f2328;
-  --muted: #6b7280;
-  --border: #e3e5e8;
-  --running: #16a34a;
-  --stopped: #9ca3af;
-  --bar-bg: #e5e7eb;
-  --bar-fill: #3b82f6;
-  --warn: #f59e0b;
-  --critical: #dc2626;
+  color-scheme: dark;
+
+  --bg: #000000;        /* deep space */
+  --card: #14171b;      /* hull panel */
+  --border: #2d333b;    /* panel seam */
+  --text: #ece8de;      /* starlight */
+  --muted: #9b9c9c;     /* moon dust */
+
+  --running: #8cc68a;
+  --stopped: #959ba4;
+  --critical: #ff6a55;
+
+  --bar-bg: #2a3037;
+  --bar-fill: #a3bfcc;  /* Miller's ocean */
+
+  /* Gargantua, from the hottest light to the coolest */
+  --disk-hot: #fff0d4;
+  --disk-warm: #f0b56f;
+  --disk-cool: #6b3c17;
+
+  --disk-width: 13.5rem;
+  --hole-size: 9.5rem;
+
+  --sans: "Avenir Next", Avenir, Montserrat, "URW Gothic", "Century Gothic", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+/* ---------- Page ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 body {
-  font-family: system-ui, sans-serif;
-  background: var(--bg);
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  font-family: var(--sans);
+  line-height: 1.45;
+  /* Two star layers with different tile sizes, so the repeat is hard to spot */
+  background:
+    radial-gradient(circle at 1.2% 1.2%, #ffffffb0 0 0.6px, transparent 1.2px) 0 0 / 610px 530px,
+    radial-gradient(circle at 71% 64%, #cfe0ff90 0 0.8px, transparent 1.4px) 0 0 / 610px 530px,
+    radial-gradient(circle at 38% 82%, #ffffff70 0 0.5px, transparent 1.1px) 0 0 / 370px 410px,
+    radial-gradient(circle at 86% 27%, #ffe9c880 0 0.6px, transparent 1.2px) 0 0 / 370px 410px,
+    var(--bg);
   color: var(--text);
-  margin: 2rem;
 }
 
-.guest-grid {
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline; /* bar sits level with the bottom of the title text */
+  gap: 0.5rem 1.25rem;
+  padding-top: 1.5rem; /* room for the black hole */
+  margin-bottom: 2.25rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.4vw, 2.5rem);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+}
+
+h2 {
+  margin: 2.5rem 0 1rem;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Refresh bar (Gargantua) ---------- */
+
+/* The refresh bar is the glowing disk in front of a black hole.
+   The disk lights up from left to right until the next refresh. */
+.refresh-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-left: auto; /* push to the right side of the header */
+}
+
+/* The shadow, and the light bent around it. Centered on the bar. */
+.refresh-status::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--disk-width) / 2);
+  width: var(--hole-size);
+  height: var(--hole-size);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    radial-gradient(circle closest-side,
+      #000 46%,
+      var(--disk-hot) 48%,
+      var(--disk-warm) 52%,
+      transparent 60%),
+    radial-gradient(circle closest-side at 50% 47%,
+      var(--disk-warm) 50%,
+      color-mix(in srgb, var(--disk-cool) 75%, transparent) 66%,
+      transparent 100%);
+}
+
+.refresh-bar {
+  position: relative; /* in front of the shadow */
+  width: var(--disk-width);
+  height: 9px;
+  background: var(--disk-cool);
+  border-radius: 50%; /* tapers to a point at both ends */
+  overflow: hidden;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--disk-warm) 60%, transparent));
+}
+
+/* app.js sets --refresh-time to match its refresh timer */
+.refresh-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--disk-warm), var(--disk-hot) 35% 65%, var(--disk-warm));
+  animation: refresh-fill var(--refresh-time, 10s) linear forwards;
+}
+
+/* Stay full while refreshing. Removing .refreshing restarts the animation. */
+.refreshing .refresh-fill {
+  animation: none;
+}
+
+/* Uncovers the fill instead of stretching it, so the gradient stays put */
+@keyframes refresh-fill {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* The Endurance: a ring of 12 modules that spins while refreshing.
+   Appears instantly but fades out slowly, so fast refreshes are still visible */
+.refresh-spinner {
+  width: 1.6rem;
+  height: 1.6rem;
+  background: repeating-conic-gradient(var(--text) 0 22deg, transparent 22deg 30deg);
+  border-radius: 50%;
+  mask: radial-gradient(circle closest-side, transparent 62%, #000 66%);
+  opacity: 0;
+  transition: opacity 0.8s ease-in;
+}
+
+.refreshing .refresh-spinner {
+  opacity: 1;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .refresh-spinner {
+    animation: spin 2.4s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Small screens: a smaller black hole, with room to wrap under the title */
+@media (max-width: 760px) {
+  :root {
+    --disk-width: 10rem;
+    --hole-size: 6.5rem;
+  }
+
+  .page-header {
+    row-gap: 3.5rem;
+    padding-top: 2rem;
+    margin-bottom: 4rem;
+  }
+}
+
+/* ---------- Filters ---------- */
+
+.filters {
+  position: relative; /* stay above the black hole's glow */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.filters input,
+.filters select {
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.filters input {
+  flex: 0 1 20rem;
+  min-width: 0;
+}
+
+.filters input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.filters input:hover,
+.filters select:hover {
+  border-color: var(--muted);
+}
+
+.filters input:focus-visible,
+.filters select:focus-visible {
+  outline: 2px solid var(--bar-fill);
+  outline-offset: 1px;
+}
+
+/* Small screens: search on its own row, dropdowns side by side */
+@media (max-width: 600px) {
+  .filters input { flex-basis: 100%; }
+  .filters select { flex: 1; }
+}
+
+/* ---------- Messages ---------- */
+
+/* "No matches found", shown inside the guest grid */
+.error-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 3rem 1rem;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 3px;
+}
+
+/* "Stale Data", shown in the filter row */
+.filters .error-message {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--critical) 18%, var(--card));
+  border: 1px solid var(--critical);
+  border-radius: 3px;
+}
+
+/* Fade the cards while their data is stale */
+body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
+  opacity: 0.75;
+}
+
+/* ---------- Cards ---------- */
+
+.guest-grid,
+.storage-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 1rem;
 }
 
-.guest-card {
+.guest-card,
+.storage-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem 1.1rem;
   background: var(--card);
   border: 1px solid var(--border);
   border-left: 4px solid var(--stopped);
-  border-radius: 8px;
-  padding: 1rem;
+  border-radius: 3px;
 }
-.guest-card.running { border-left-color: var(--running); }
-.guest-card.stopped { opacity: 0.7; }
 
-.card-header {
+.guest-card.running,
+.storage-card.running {
+  border-left-color: var(--running);
+}
+
+/* Stopped guests step back. An unavailable storage pool is a problem,
+   so it gets the critical color instead. */
+.guest-card.stopped {
+  background: color-mix(in srgb, var(--card) 45%, var(--bg));
+}
+
+.guest-card.stopped .guest-name,
+.guest-card.stopped .value {
+  color: var(--muted);
+}
+
+/* Guest just went down: red sidebar and border until the next refresh,
+   then it falls back to the normal stopped look. */
+.guest-card:has(.uptime-arrow.stopping) {
+  border-color: var(--critical);
+}
+
+.storage-card.stopped {
+  border-left-color: var(--critical);
+}
+
+/* The HTML uses two classes here: class="card header" */
+.card.header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   gap: 0.5rem;
 }
-.guest-name { margin: 0; font-size: 1.05rem; }
 
-.status-badge {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  color: white;
-  background: var(--stopped);
+.guest-name,
+.storage-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
-.running .status-badge { background: var(--running); }
 
-.guest-meta {
-  margin: 0.25rem 0 0.75rem;
+.guest-meta,
+.storage-meta {
+  margin: 0.2rem 0 1rem;
   font-size: 0.85rem;
   color: var(--muted);
 }
 
-.metric { margin-bottom: 0.6rem; }
+/* ---------- Status ---------- */
+
+.status-badge {
+  --status: var(--stopped);
+  padding: 0.1rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--status);
+  background: color-mix(in srgb, var(--status) 12%, transparent);
+  border-radius: 999px;
+}
+
+.running .status-badge {
+  --status: var(--running);
+}
+
+.storage-card.stopped .status-badge {
+  --status: var(--critical);
+}
+
+/* Status icon in the top right of each guest card. app.js sets one of:
+   running, starting - up
+   stopping          - just went down, lasts until the next refresh
+   shutdown          - has been down since at least the last refresh */
+.uptime-arrow {
+  flex: none;
+  align-self: flex-start;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: center / contain no-repeat;
+  filter: saturate(0.65); /* settle the icons into the palette */
+}
+
+.uptime-arrow.running,
+.uptime-arrow.starting {
+  background-image: url("img/uptime.png");
+}
+
+.uptime-arrow.stopping {
+  background-image: url("img/downtime.png");
+}
+
+.uptime-arrow.shutdown {
+  background-image: url("img/shutdown.png");
+}
+
+/* Pulse only while a guest has just changed state */
+@media (prefers-reduced-motion: no-preference) {
+  .uptime-arrow.starting,
+  .uptime-arrow.stopping {
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+/* ---------- Metrics ---------- */
+
+.metric {
+  margin-bottom: 0.75rem;
+}
+
 .metric-label {
   display: flex;
   justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.3rem;
   font-size: 0.85rem;
-  margin-bottom: 0.2rem;
+  color: var(--muted);
 }
+
+.metric-label .value {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--text);
+  text-align: right;
+}
+
 .bar {
-  height: 6px;
+  height: 4px;
   background: var(--bar-bg);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
+
 .bar-fill {
   height: 100%;
+  max-width: 100%;
   background: var(--bar-fill);
-  transition: width 0.4s ease;
 }
-.bar-fill.warn { background: var(--warn); }
-.bar-fill.critical { background: var(--critical); }
+
+/* ---------- Details ---------- */
 
 .guest-details {
   display: flex;
   justify-content: space-between;
-  margin: 0.75rem 0 0;
+  gap: 1rem;
+  margin: auto 0 0; /* auto pins this row to the bottom of the card */
+  padding-top: 0.75rem;
   font-size: 0.85rem;
+  border-top: 1px solid var(--border);
 }
-.guest-details dt { color: var(--muted); }
-.guest-details dd { margin: 0; font-weight: 600; }
+
+.guest-details > div {
+  min-width: 0;
+}
+
+.guest-details .tags {
+  text-align: right;
+}
+
+.guest-details dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.guest-details dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
