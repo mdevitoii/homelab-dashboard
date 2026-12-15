@@ -81,7 +81,7 @@ async function refresh() {
         // Update state
         state = { guests: guests, disks: storage, source: source, timestamp: time, filters: filters};
 
-        // if first run, make sure previous and state are the same
+        // If first run, make sure previous and state are the same
         if (Object.keys(previous).length === 0) {
             previous = state;
         } 
