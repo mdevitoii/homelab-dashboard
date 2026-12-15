@@ -6,44 +6,71 @@ import { getResources } from "./api.js";
 import { convertBytes, convertPercent, convertTime } from "./format.js";
 
 console.log("Frontend loaded");
+const REFRESH_MS = 5000; // 5 seconds
 let state = {};
+
+// Listeners for filters
+const searchInput = document.querySelector("#search-bar");
+searchInput.addEventListener("input", (event) => {
+    state.filters.search = event.target.value.trim().toLowerCase();
+    render();
+});
+const statusFilter = document.querySelector("#status-filter");
+statusFilter.addEventListener("input", (event) => {
+    state.filters.status = event.target.value;
+    render();
+});
+const typeFilter = document.querySelector("#type-filter");
+typeFilter.addEventListener("input", (event) => {
+    state.filters.type = event.target.value;
+    render();
+});
 
 // refresh() - fetch data, update state, call render()
 async function refresh() {
-    const res = await getResources();
-    console.log(res);
+    try {
 
-    // TODO: Implement error handling for backups
-    // Parsing the data
-    const data = res.data.filter((r) => r.template != 1 && r.type != "network"); // Show only VMs, LXCs, and Disks
-    const guests = data.filter((r) => r.type === "lxc" || r.type === "qemu");
-    const source = res.source; // Implement backup later
-    const time = res.timestamp; // Convert this later
+        const res = await getResources();
+        console.log(res);
 
-    // Getting data for disks
-    let disks = data.filter((r) => r.type === "storage");
-    for (let d of disks) {
-        if (d.storage === "local") d.storage = "local/" + d.node;
-        if (d.storage === "local-lvm") d.storage = "local-lvm/" + d.node;
+        // TODO: Implement error handling for backups
+        // Parsing the data
+        const data = res.data.filter((r) => r.template != 1 && r.type != "network"); // Show only VMs, LXCs, and Disks
+        const guests = data.filter((r) => r.type === "lxc" || r.type === "qemu");
+        const source = res.source; // Implement backup later
+        const time = res.timestamp; // Convert this later
+
+        // Getting data for disks
+        let disks = data.filter((r) => r.type === "storage");
+        for (let d of disks) {
+            if (d.storage === "local") d.storage = "local/" + d.node;
+            if (d.storage === "local-lvm") d.storage = "local-lvm/" + d.node;
+        }
+
+        // Remove duplicate disks
+        const seen = new Set();
+        const storage = disks.filter(disk => {
+            let duplicate = seen.has(disk.storage);
+            seen.add(disk.storage);
+            return !duplicate;
+        })
+
+        // Sort arrays
+        guests.sort();   
+        storage.sort((a,b) => a.storage.localeCompare(b.storage));
+
+        // Update state
+        state = { guests: guests, disks: storage, source: source, timestamp: time, filters: { search: "", status: "all", type: "all" } };
+        
+
+    } catch (err) {
+        console.error("Refresh failed:", err);
+        state.source = "backup";
+    } finally {
+        // Call render()
+        await render();
+        //setTimeout(refresh, REFRESH_MS)
     }
-
-    // Remove duplicate disks
-    const seen = new Set();
-    const storage = disks.filter(disk => {
-        let duplicate = seen.has(disk.storage);
-        seen.add(disk.storage);
-        return !duplicate;
-    })
-
-    // Sort arrays
-    guests.sort();   
-    storage.sort();
-
-    // Update state
-    state = { guests: guests, disks: storage, source: source, timestamp: time, filters: { search: "", status: "all", type: "all" } };
-    
-    // Call render()
-    await render();
 
 }
 
@@ -53,7 +80,7 @@ function buildGuestCard(guest, card) {
 
     card.querySelector(".guest-name").textContent = guest.name;
     card.querySelector(".status-badge").textContent = guest.status == "running" ? "running" : "stopped";
-    card.querySelector(".guest-meta").textContent = `${guest.type === "qemu" ? "VM" : "LXC"} | ID ${guest.id} | ${guest.node}`;
+    card.querySelector(".guest-meta").textContent = `${guest.type === "qemu" ? "VM" : "LXC"} | ID ${guest.vmid} | ${guest.node}`;
 
     card.querySelector(".cpu .value").textContent = `${convertPercent(guest.cpu)}%`;
     card.querySelector(".cpu .bar-fill").style.width = `${convertPercent(guest.cpu)}%`;
@@ -100,34 +127,35 @@ async function render() {
     let template = document.querySelector("#guest-card-template");
     let filter = state.filters;
 
-    // testing search
-    filter.search = "true";
-    console.log("trueNAS".toLowerCase().includes(filter.search.toLowerCase()));
+    console.log(state.filters);
 
     // Apply filters
     const filtered = state.guests.filter((guest) => {
-        if (filter.search && !(guest.name.toLowerCase().includes(filter.search.toLowerCase()))) return false;
-        if (filter.status != "all" && filter.status === guest.status) return false;
-        if (filter.type != "type" && filter.type === guest.type) return false;
+        if (filter.search && !(guest.name.toLowerCase().includes(filter.search))) return false;
+        if (filter.status != "all" && (filter.status !== guest.status)) return false;
+        if (filter.type != "all" && (filter.type !== guest.type)) return false;
         return true;
     });
-    console.log(state.guests);
 
     // Build a card for each VM/LXC
     // Will use uptime, name, id, type, maxdisk, maxmem, cpu, node, tags
+    const guestCards = [];
     for (let guest of filtered) {
         let card = buildGuestCard(guest, template.content.firstElementChild.cloneNode(true));
-        container.append(card);
+        guestCards.push(card);
     }
+    container.replaceChildren(...guestCards);
 
     template = document.querySelector("#storage-card-template");
     container = document.querySelector("#storage");
 
     // Build a card for each storage
+    const diskCards = [];
     for (let disk of state.disks) {
         let card = buildStorageCard(disk, template.content.firstElementChild.cloneNode(true));
-        container.append(card);
+        diskCards.push(card)
     }
+    container.replaceChildren(...diskCards);
 
 }
 
