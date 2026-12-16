@@ -13,10 +13,14 @@
 ~~- Trend arrows next to CPU/RAM~~
 
 ## Claude work
-- Updated CSS to be Interstellar themed
+- CSS
+    - Interstellar theme
+    - Cards for bookmarks, guests, storage, and nodes
+    - Arrow styling for CPU/RAM
 - Implemented visuals for downtime/uptime arrows
 - Suggested a formatting bug fix
+- Planned out the structure of the project
 
 ## Final things to add 
 ~~- Cards for both Proxmox nodes~~
-- Click on name for access (Vaultwarden, Guacamole, pve1 + pve2, TrueNAS, Plex, Crafty Controller)
+~~- Click on name for access (Vaultwarden, Guacamole, pve1 + pve2, TrueNAS, Plex, Crafty Controller)~~
