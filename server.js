@@ -35,8 +35,13 @@ const MIME_TYPES = {
 // Backup config
 const BACKUP_FILE = new URL("./data/resources.json", import.meta.url); 
 mkdirSync(new URL("./data/", import.meta.url), { recursive: true }); // Make dir if not present
-const FORCE_BACKUP = process.env.DATA_MODE === "backup";
 let lastBackup = 0;
+
+// For debugging (and if VPN to homelab doesn't work on presentation day)
+const FORCE_BACKUP = process.env.DATA_MODE === "backup";
+
+// Bookmarks config
+const BOOKMARK_FILE = new URL("./data/links.json", import.meta.url);
 
 // Fail if config is missing
 if (!PVE_HOST || !PVE_TOKEN) {
@@ -166,6 +171,20 @@ const server = createServer(async (req, res) => {
             // Terminal gets real error, user only gets a simple message.
             console.error("No data available:", err.message);
             sendJSON(res, 502, { error: "No data available" });
+        }
+        return;
+    }
+
+    // Route for /api/bookmarks
+    if (req.method === "GET" && req.url === "/api/bookmarks") {
+        try {
+            // Read bookmarks file, send to user
+            const result = await readFile(BOOKMARK_FILE, "utf8");
+            sendJSON(res, 200, JSON.parse(result));
+        } catch (err) {
+            // Terminal gets real error, user only gets a simple message.
+            console.error("No bookmarks available:", err.message);
+            sendJSON(res, 200, []); 
         }
         return;
     }

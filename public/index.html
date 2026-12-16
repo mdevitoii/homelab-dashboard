@@ -24,6 +24,12 @@
         </div>
     </div>
 
+    <section class="bookmark-grid" hidden>
+        <!-- Bookmarks inserted here -->
+    </section>
+
+    <h2>VM/LXC Overview</h2>
+
     <div class="filters">
         <input id="search-bar" type="search" placeholder="Search by name...">
 
@@ -40,8 +46,6 @@
         </select>
 
     </div>
-
-    <h2>VM/LXC Overview</h2>
 
     <section class="guest-grid" id="main">
         <!-- Guest cards inserted here -->
@@ -137,6 +141,18 @@
             <dl class="node-details">
                 <div class="uptime"><dt>Uptime </dt><dd class="value"></dd></div>
             </dl>
+
+        </article>
+    </template>
+
+    <!-- HTML Template for Bookmark -->
+    <template id="bookmark-card-template">
+        <article class="bookmark">
+
+            <a class="bookmark-link" target="_blank" href="">
+                <img class="bookmark-icon" alt="" hidden>
+                <span class="bookmark-name"></span>
+            </a>
 
         </article>
     </template>

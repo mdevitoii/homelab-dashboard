@@ -2,7 +2,7 @@
 // app.js
 // CIS 281 Final Project
 
-import { getResources } from "./api.js";
+import { getResources, getBookmarks } from "./api.js";
 import { convertBytes, convertPercent, convertTime, formatUsage } from "./format.js";
 
 console.log("Frontend loaded");
@@ -299,4 +299,46 @@ async function render() {
 
 }
 
+// renderBookmarks() - Run on page load to render bookmarks one time
+async function renderBookmarks() {
+
+    let list = await getBookmarks();
+
+    // If there are no bookmarks, don't render anything
+    if (list.length === 0) return;    
+
+    let container = document.querySelector(".bookmark-grid");
+    container.hidden = false;
+    let template = document.querySelector("#bookmark-card-template");
+    let cards = [];
+
+    for (let b of list) {
+
+        let card = template.content.firstElementChild.cloneNode(true);
+
+        card.querySelector(".bookmark-link").href = b.link;
+        card.querySelector(".bookmark-name").textContent = b.name;
+        
+        if (b.icon) {
+            const img = card.querySelector(".bookmark-icon");
+            
+            // Hide the image if the file doesn't load
+            img.addEventListener("error", () => img.hidden = true);
+
+            img.src = new URL(`img/icons/${b.icon}.svg`, import.meta.url);
+            img.hidden = false;
+            
+        }
+
+        cards.push(card);
+
+    }
+
+    container.replaceChildren(...cards);
+
+}
+
+
+// On page load
+renderBookmarks();
 refresh();

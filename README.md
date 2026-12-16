@@ -18,5 +18,5 @@
 - Suggested a formatting bug fix
 
 ## Final things to add 
-- Cards for both Proxmox nodes
-- Click on name for access (Caultwarden, Guacamole, pve1 + pve2, TrueNAS, pfSense, Plex, Crafty Controller)
+~~- Cards for both Proxmox nodes~~
+- Click on name for access (Vaultwarden, Guacamole, pve1 + pve2, TrueNAS, Plex, Crafty Controller)
