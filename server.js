@@ -2,11 +2,10 @@
 // server.js
 // CIS 281 Final Project
 
-// This file is responsible for running the server that makes API
-// calls to Proxmox.
+// This file is responsible for running the server that makes API calls to Proxmox.
 
-// This part of the project was assisted by Claude Opus 5.5 by Anthropic.
-// All code was hand-typed.
+// This part of the project was conceptually planned out by Claude Opus 5.5 by Anthropic.
+// All code was hand-typed and created by me.
 
 import { createServer } from "node:http";
 import { request } from "node:https";
@@ -49,8 +48,7 @@ if (!PVE_HOST || !PVE_TOKEN) {
     process.exit(1);
 }
 
-// Function to make an API call to Proxmox, returns JSON data.
-// Can be called with await
+// proxmox(path) - Function to make an API call to Proxmox, returns JSON data
 function proxmox(path) {
 
     // Promise so that we can await
@@ -88,15 +86,16 @@ function proxmox(path) {
 
 }
 
-// Helper for sending JSON
+// sendJSON(res, status, data) - Helper for sending JSON
 function sendJSON(res, status, data) {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(data));
 }
 
-// Function to serve a static web page
+// serveStatic(req, res) - Function to serve a static web page
 async function serveStatic(req, res) {
     try {
+        // Local filepaths
         const urlPath = new URL(req.url, "http://localhost").pathname;
         const relative = urlPath === "/" ? "index.html" : decodeURIComponent(urlPath);
         const filePath = join(PUBLIC_DIR, relative);
@@ -109,18 +108,20 @@ async function serveStatic(req, res) {
             return;
         }
 
+        // Serve the content
         const content = await readFile(filePath);
         const type = MIME_TYPES[extname(filePath)] || "application/octet-stream";
         res.writeHead(200, { "Content-Type": type });
         res.end(content);
 
     } catch {
+        // If file is not found
         res.writeHead(404, { "Content-Type": "text/plain" });
         res.end("Not found");
     }
 }
 
-// Function for saving backup
+// saveBackup - Function for saving backup to file
 async function saveBackup(content) {
   try {
     await writeFile(BACKUP_FILE, content, 'utf8');
@@ -130,7 +131,7 @@ async function saveBackup(content) {
   }
 }
 
-// Function to decide if data comes from Proxmox or backup
+// getResources() - Function to decide if data comes from Proxmox or backup
 async function getResources() {
 
     if (!FORCE_BACKUP) {
@@ -152,6 +153,7 @@ async function getResources() {
         }
     }
 
+    // Use the backup if above did not return
     const text = await readFile(BACKUP_FILE, "utf8");
     return { source: "backup", ...JSON.parse(text) };
 
@@ -159,6 +161,8 @@ async function getResources() {
 
 // Create the server
 const server = createServer(async (req, res) => {
+
+    // Logging request method, URL, and client IP
     console.log(req.method, req.url, req.socket.remoteAddress);
     
     // Route for /api/resources
