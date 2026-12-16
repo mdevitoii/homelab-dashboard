@@ -44,7 +44,7 @@ Below are some sources that were beneficial and helped with different aspects of
 
 ## AI Usage
 
-I used Claude Code (Opus 5.5) by Anthropic for help with this project. Below is a list of everything completed by Claude.
+I used Claude Code (Opus 5.5) by Anthropic for help with this project. Below is a list of everything completed by Claude:
 
 - CSS
     - Interstellar theme.
