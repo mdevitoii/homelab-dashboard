@@ -5,7 +5,7 @@
 import { getResources, getBookmarks } from "./api.js";
 import { convertBytes, convertPercent, convertTime, formatUsage } from "./format.js";
 
-console.log("Frontend loaded");
+// console.log("Dashboard loaded");
 
 // Global variables
 const REFRESH_MS = 10000; // 10 seconds
@@ -45,7 +45,7 @@ async function refresh() {
     try {
 
         const res = await getResources();
-        console.log(res);
+        // console.log(res);
 
         // Parsing the data
         const data = res.data.filter((r) => r.template != 1 && r.type != "network"); // Show only VMs, LXCs, and Disks
@@ -103,7 +103,7 @@ async function refresh() {
 
 function buildGuestCard(guest, card) {
 
-    console.log(`${guest.id} is ${checkStatus(guest)}`);
+    // console.log(`${guest.id} is ${checkStatus(guest)}`);
     let status = checkStatus(guest);
 
     card.classList.add(guest.status);
