@@ -50,6 +50,7 @@ async function refresh() {
         // Parsing the data
         const data = res.data.filter((r) => r.template != 1 && r.type != "network"); // Show only VMs, LXCs, and Disks
         const guests = data.filter((r) => r.type === "lxc" || r.type === "qemu");
+        const nodes = data.filter((r) => r.type === "node");
         const source = res.source; // Implement backup later
         const time = res.timestamp; // Convert this later
 
@@ -71,12 +72,13 @@ async function refresh() {
         // Sort arrays
         guests.sort();   
         storage.sort((a,b) => a.storage.localeCompare(b.storage));
+        nodes.sort((a,b) => a.node.localeCompare(b.node));
 
         // Store previous state
         previous = state;
 
         // Update state
-        state = { guests: guests, disks: storage, source: source, timestamp: time, filters: filters};
+        state = { guests: guests, disks: storage, source: source, timestamp: time, filters: filters, nodes: nodes};
 
         // If first run, make sure previous and state are the same
         if (!previous.guests) {
@@ -150,6 +152,38 @@ function buildStorageCard(disk, card) {
 
     return card;
 
+}
+
+// buildNodeCard(node, card) - Build a card for a Proxmox node from data
+function buildNodeCard(node, card) {
+
+    card.classList.add(node.status === "online" ? "available" : "unavailable");
+
+    card.querySelector(".node-name").textContent = node.node;
+    card.querySelector(".status-badge").textContent = node.status == "online" ? "available" : "unavailable";
+    card.querySelector(".uptime-arrow").className = "uptime-arrow " + node.status;
+    card.querySelector(".node-meta").textContent = `${node.id}`;
+
+    // If a node is offline, hide below rows
+    if (node.status !== "online") {
+        card.querySelectorAll(".metric, .node-details").forEach(element => {
+            element.hidden = true;
+        });
+        return card;
+    }
+
+    card.querySelector(".cpu .value").textContent = `${convertPercent(node.cpu)}%`;
+    card.querySelector(".cpu .bar-fill").style.width = `${convertPercent(node.cpu)}%`;
+
+    card.querySelector(".memory .value").textContent = formatUsage(node.mem, node.maxmem);
+    card.querySelector(".memory .bar-fill").style.width = `${convertPercent(node.mem / node.maxmem)}%`;
+
+    card.querySelector(".disk .value").textContent = formatUsage(node.disk, node.maxdisk);
+    card.querySelector(".disk .bar-fill").style.width = `${convertPercent(node.disk / node.maxdisk)}%`;
+
+    card.querySelector(".uptime .value").textContent = `${convertTime(node.uptime)}`;
+
+    return card;
 }
 
 function checkStatus(guest) {
@@ -251,6 +285,17 @@ async function render() {
         diskCards.push(card)
     }
     container.replaceChildren(...diskCards);
+
+    template = document.querySelector("#node-card-template");
+    container = document.querySelector("#node");
+
+    // Build a card for each node
+    const nodeCards = [];
+    for (let node of state.nodes) {
+        let card = buildNodeCard(node, template.content.firstElementChild.cloneNode(true));
+        nodeCards.push(card);
+    }
+    container.replaceChildren(...nodeCards);
 
 }
 

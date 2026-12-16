@@ -266,21 +266,23 @@ h2 {
 }
 
 /* Fade the cards while their data is stale */
-body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
+body:has(.filters .error-message) :is(.guest-grid, .storage-grid, .node-grid) {
   opacity: 0.75;
 }
 
 /* ---------- Cards ---------- */
 
 .guest-grid,
-.storage-grid {
+.storage-grid,
+.node-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 1rem;
 }
 
 .guest-card,
-.storage-card {
+.storage-card,
+.node-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -292,7 +294,8 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
 }
 
 .guest-card.running,
-.storage-card.running {
+.storage-card.running,
+.node-card.available {
   border-left-color: var(--running);
 }
 
@@ -317,6 +320,11 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
   border-left-color: var(--critical);
 }
 
+/* A node going down takes its guests with it, so it gets the full red border */
+.node-card.unavailable {
+  border-color: var(--critical);
+}
+
 /* The HTML uses two classes here: class="card header" */
 .card.header {
   display: flex;
@@ -325,7 +333,8 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
 }
 
 .guest-name,
-.storage-name {
+.storage-name,
+.node-name {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -336,7 +345,8 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
 }
 
 .guest-meta,
-.storage-meta {
+.storage-meta,
+.node-meta {
   margin: 0.2rem 0 1rem;
   font-size: 0.85rem;
   color: var(--muted);
@@ -355,11 +365,13 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
   border-radius: 999px;
 }
 
-.running .status-badge {
+.running .status-badge,
+.node-card.available .status-badge {
   --status: var(--running);
 }
 
-.storage-card.stopped .status-badge {
+.storage-card.stopped .status-badge,
+.node-card.unavailable .status-badge {
   --status: var(--critical);
 }
 
@@ -377,11 +389,13 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
 }
 
 .uptime-arrow.running,
-.uptime-arrow.starting {
+.uptime-arrow.starting,
+.node-card.available .uptime-arrow {
   background-image: url("img/uptime.png");
 }
 
-.uptime-arrow.stopping {
+.uptime-arrow.stopping,
+.node-card.unavailable .uptime-arrow {
   background-image: url("img/downtime.png");
 }
 
@@ -423,6 +437,35 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
   text-align: right;
 }
 
+/* CPU and memory trend since the last refresh. app.js adds one of:
+   up, down, neutral. Each shape is cut out of a solid box with clip-path. */
+.arrow {
+  flex: none;
+  align-self: center;
+  width: 0.7rem;
+  height: 0.75rem;
+  margin-left: auto; /* sit next to the value */
+  margin-right: -0.3rem;
+  background: var(--muted);
+}
+
+.arrow.up {
+  background: var(--text);
+  clip-path: polygon(50% 0, 100% 50%, 64% 50%, 64% 100%, 36% 100%, 36% 50%, 0 50%);
+}
+
+.arrow.down {
+  background: var(--bar-fill);
+  clip-path: polygon(36% 0, 64% 0, 64% 50%, 100% 50%, 50% 100%, 0 50%, 36% 50%);
+}
+
+/* Points right, at the value */
+.arrow.neutral {
+  width: 0.75rem;
+  height: 0.7rem;
+  clip-path: polygon(0 36%, 50% 36%, 50% 0, 100% 50%, 50% 100%, 50% 64%, 0 64%);
+}
+
 .bar {
   height: 4px;
   background: var(--bar-bg);
@@ -438,7 +481,8 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
 
 /* ---------- Details ---------- */
 
-.guest-details {
+.guest-details,
+.node-details {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -448,7 +492,8 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
   border-top: 1px solid var(--border);
 }
 
-.guest-details > div {
+.guest-details > div,
+.node-details > div {
   min-width: 0;
 }
 
@@ -456,12 +501,14 @@ body:has(.filters .error-message) :is(.guest-grid, .storage-grid) {
   text-align: right;
 }
 
-.guest-details dt {
+.guest-details dt,
+.node-details dt {
   font-size: 0.78rem;
   color: var(--muted);
 }
 
-.guest-details dd {
+.guest-details dd,
+.node-details dd {
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
