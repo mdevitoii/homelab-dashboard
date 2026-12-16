@@ -1,5 +1,4 @@
 .env
 node_modules/
 cert/
-pve-root-ca.pem
 data/
