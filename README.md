@@ -1,4 +1,4 @@
-# Devitolab Dashboard
+# Homelab Dashboard
 
 CIS-281 Final Project, created by Michael DeVito II.
 
